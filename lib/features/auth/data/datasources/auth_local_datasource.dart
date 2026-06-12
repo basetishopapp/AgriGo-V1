@@ -1,6 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../data/models/user_model.dart';
-import '../../../core/constants/app_constants.dart';
+import '../../../../core/constants/app_constants.dart';
 
 class AuthLocalDataSource {
   final Box<dynamic> _box = Hive.box<dynamic>(AppConstants.userBox);

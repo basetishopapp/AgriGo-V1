@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/auth_provider.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
 class ForgotPasswordPage extends ConsumerStatefulWidget {
   const ForgotPasswordPage({super.key});
 
@@ -18,7 +17,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   Future<void> _reset() async {
     setState(() => _isLoading = true);
     try {
-      await ref.read(authRepositoryProvider).sendPasswordResetEmail(_emailController.text.trim());
+     await FirebaseAuth.instance.sendPasswordResetEmail(
+  email: _emailController.text.trim(),
+);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reset email sent!')));
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));

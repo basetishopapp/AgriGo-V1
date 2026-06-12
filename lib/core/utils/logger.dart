@@ -1,38 +1,21 @@
 import 'package:logger/logger.dart';
 
 class AppLogger {
-  static final Logger _logger = Logger(
-    printer: PrettyPrinter(
-      methodCount: 2,
-      errorMethodCount: 8,
-      lineLength: 120,
-      colors: true,
-      printEmojis: true,
-      dateTimeFormat: DateTimeFormat.onlyTimeAndSinceStart,
-    ),
-  );
+  static final Logger _logger = Logger();
 
-  static void debug(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.d(message, error: error, stackTrace: stackTrace);
+  static void info(String message) {
+    _logger.i(message);
   }
 
-  static void info(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.i(message, error: error, stackTrace: stackTrace);
+  static void error(String message, [dynamic error, StackTrace? stack]) {
+    _logger.e(message, error: error, stackTrace: stack);
   }
 
-  static void warning(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.w(message, error: error, stackTrace: stackTrace);
+  static void debug(String message) {
+    _logger.d(message);
   }
 
-  static void error(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.e(message, error: error, stackTrace: stackTrace);
-  }
-
-  static void wtf(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.wtf(message, error: error, stackTrace: stackTrace);
-  }
-
-  static void close() {
-    _logger.close();
+  static void fatal(String message, [dynamic error, StackTrace? stack]) {
+    _logger.f(message, error: error, stackTrace: stack);
   }
 }

@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../../../shared/models/user_profile.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -8,87 +8,107 @@ import '../../../../core/constants/app_constants.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final firebase_auth.FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
-  final GoogleSignIn _googleSignIn;
 
-  AuthRepositoryImpl(this._firebaseAuth, this._firestore, this._googleSignIn);
+  AuthRepositoryImpl(
+    this._firebaseAuth,
+    this._firestore,
+    dynamic googleSignIn,
+  );
 
   @override
   Stream<UserProfile?> get userProfile {
     return _firebaseAuth.authStateChanges().asyncMap((user) async {
       if (user == null) return null;
-      return await fetchUserProfile(user.uid);
+      return fetchUserProfile(user.uid);
     });
   }
 
   @override
-  Future<void> signInWithEmail(String email, String password) async {
-    await _firebaseAuth.signInWithEmailAndPassword(email: email, password: password);
+  Future<void> signInWithEmail(
+    String email,
+    String password,
+  ) async {
+    await _firebaseAuth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
   }
 
   @override
-  Future<void> signUpWithEmail(String email, String password, String fullName) async {
-    final userCredential = await _firebaseAuth.createUserWithEmailAndPassword(email: email, password: password);
+  Future<void> signUpWithEmail(
+    String email,
+    String password,
+    String fullName,
+  ) async {
+    final userCredential =
+        await _firebaseAuth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
 
-    if (userCredential.user != null) {
-      final profile = UserProfile(
-        uid: userCredential.user!.uid,
-        fullName: fullName,
-        email: email,
-        createdAt: DateTime.now(),
-      );
-      await _firestore
-          .collection(AppConstants.usersCollection)
-          .doc(profile.uid)
-          .set(profile.toJson());
+    final user = userCredential.user;
+
+    if (user == null) {
+      throw Exception('Failed to create user.');
     }
+
+    final profile = UserProfile(
+      uid: user.uid,
+      fullName: fullName,
+      email: email,
+      createdAt: DateTime.now(),
+      onboardingComplete: false,
+      plan: 'free',
+    );
+
+    await _firestore
+        .collection(AppConstants.usersCollection)
+        .doc(user.uid)
+        .set({
+      ...profile.toJson(),
+
+      // Force Firestore Timestamps
+      'createdAt': Timestamp.fromDate(profile.createdAt),
+
+      if (profile.lastLogin != null)
+        'lastLogin': Timestamp.fromDate(profile.lastLogin!),
+    });
   }
 
   @override
   Future<void> signInWithGoogle() async {
-    // Ensure the Google Sign-In plugin is initialized
-    await _googleSignIn.initialize();
-    // Authenticate the user using the new API
-    final googleUser = await _googleSignIn.authenticate();
-    if (googleUser == null) return;
-
-    final googleAuth = await googleUser.authentication;
-    final credential = firebase_auth.GoogleAuthProvider.credential(
-      idToken: googleAuth.idToken,
+    throw UnimplementedError(
+      'Google Sign-In disabled until web fix is completed',
     );
+  }
 
-    final userCredential = await _firebaseAuth.signInWithCredential(credential);
-
-    if (userCredential.additionalUserInfo?.isNewUser ?? false) {
-      final profile = UserProfile(
-        uid: userCredential.user!.uid,
-        fullName: userCredential.user!.displayName ?? 'Farmer',
-        email: userCredential.user!.email ?? '',
-        createdAt: DateTime.now(),
-      );
-      await _firestore
-          .collection(AppConstants.usersCollection)
-          .doc(profile.uid)
-          .set(profile.toJson());
-    }
+  @override
+  Future<void> sendPasswordResetEmail(
+    String email,
+  ) async {
+    await _firebaseAuth.sendPasswordResetEmail(
+      email: email,
+    );
   }
 
   @override
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
     await _firebaseAuth.signOut();
   }
 
   @override
-  Future<void> sendPasswordResetEmail(String email) async {
-    await _firebaseAuth.sendPasswordResetEmail(email: email);
-  }
+  Future<UserProfile?> fetchUserProfile(
+    String uid,
+  ) async {
+    final doc = await _firestore
+        .collection(AppConstants.usersCollection)
+        .doc(uid)
+        .get();
 
-  @override
-  Future<UserProfile?> fetchUserProfile(String uid) async {
-    final doc = await _firestore.collection(AppConstants.usersCollection).doc(uid).get();
-    if (doc.exists) {
-      return UserProfile.fromJson(doc.data()!);
+    if (!doc.exists || doc.data() == null) {
+      return null;
     }
-    return null;
+
+    return UserProfile.fromJson(doc.data()!);
   }
 }

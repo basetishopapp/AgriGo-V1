@@ -1,169 +1,130 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-// Auth
-import '../../features/auth/data/datasources/auth_remote_datasource.dart';
-import '../../features/auth/data/datasources/auth_local_datasource.dart';
+
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/usecases/login_usecase.dart';
 import '../../features/auth/domain/usecases/signup_usecase.dart';
 import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/presentation/controllers/auth_controller.dart';
-// Livestock
-import '../../features/livestock/data/datasources/livestock_remote_datasource.dart';
-import '../../features/livestock/data/datasources/livestock_local_datasource.dart';
+
 import '../../features/livestock/data/repositories/livestock_repository_impl.dart';
 import '../../features/livestock/domain/repositories/livestock_repository.dart';
-import '../../features/livestock/domain/usecases/get_livestock_usecase.dart';
-import '../../features/livestock/domain/usecases/add_livestock_usecase.dart';
-import '../../features/livestock/presentation/controllers/livestock_controller.dart';
-// Crops
-import '../../features/crops/data/datasources/crop_remote_datasource.dart';
-import '../../features/crops/data/datasources/crop_local_datasource.dart';
+
 import '../../features/crops/data/repositories/crop_repository_impl.dart';
 import '../../features/crops/domain/repositories/crop_repository.dart';
-import '../../features/crops/domain/usecases/get_crops_usecase.dart';
-import '../../features/crops/presentation/controllers/crop_controller.dart';
-import '../../services/sync_service.dart';
-import '../constants/app_constants.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import '../utils/logger.dart';
 
+import '../../features/tasks/data/repositories/task_repository_impl.dart';
+import '../../features/tasks/domain/repositories/task_repository.dart';
+
+import '../../features/workers/data/repositories/worker_repository_impl.dart';
+import '../../features/workers/domain/repositories/worker_repository.dart';
+
+import '../../features/finance/domain/repositories/finance_repository.dart';
+import '../../features/finance/data/repositories/finance_repository_impl.dart';
 final getIt = GetIt.instance;
 
-/// Setup all dependencies
 Future<void> setupServiceLocator() async {
-  try {
-    AppLogger.info('Initializing Service Locator...');
+  if (getIt.isRegistered<FirebaseAuth>()) return;
 
-    // Firebase Instances
-    getIt.registerSingleton<FirebaseAuth>(
-      FirebaseAuth.instance,
-    );
+  //--------------------------------------------------
+  // Firebase
+  //--------------------------------------------------
 
-    getIt.registerSingleton<FirebaseFirestore>(
-      FirebaseFirestore.instance,
-    );
+  getIt.registerLazySingleton<FirebaseAuth>(
+    () => FirebaseAuth.instance,
+  );
 
-    getIt.registerSingleton<FirebaseStorage>(
-      FirebaseStorage.instance,
-    );
-    getIt.registerSingleton<GoogleSignIn>(GoogleSignIn.instance);
+  getIt.registerLazySingleton<FirebaseFirestore>(
+    () => FirebaseFirestore.instance,
+  );
 
+  //--------------------------------------------------
+  // Auth Repository
+  //--------------------------------------------------
 
-    // Auth datasources & repository
-    getIt.registerLazySingleton<AuthRemoteDataSource>(
-      () => AuthRemoteDataSource(getIt<FirebaseAuth>(), getIt<FirebaseFirestore>()),
-    );
+  getIt.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
+      getIt<FirebaseAuth>(),
+      getIt<FirebaseFirestore>(),
+      null,
+    ),
+  );
 
-    getIt.registerLazySingleton<AuthLocalDataSource>(
-      () => AuthLocalDataSource(),
-    );
+  //--------------------------------------------------
+  // Livestock Repository
+  //--------------------------------------------------
 
-    getIt.registerLazySingleton<AuthRepository>(
-      () => AuthRepositoryImpl(
-        getIt<FirebaseAuth>(),
-        getIt<FirebaseFirestore>(),
-        getIt<GoogleSignIn>(),
-      ),
-    );
+  getIt.registerLazySingleton<LivestockRepository>(
+    () => LivestockRepositoryImpl(
+      getIt<FirebaseFirestore>(),
+    ),
+  );
 
-    // Auth usecases
-    getIt.registerLazySingleton<LoginUseCase>(() => LoginUseCase(getIt<AuthRepository>()));
-    getIt.registerLazySingleton<SignupUseCase>(() => SignupUseCase(getIt<AuthRepository>()));
-    getIt.registerLazySingleton<LogoutUseCase>(() => LogoutUseCase(getIt<AuthRepository>()));
+  //--------------------------------------------------
+  // Crop Repository
+  //--------------------------------------------------
 
-    // Livestock
-    getIt.registerLazySingleton<LivestockRemoteDataSource>(
-      () => LivestockRemoteDataSourceImpl(getIt<FirebaseFirestore>()),
-    );
+  getIt.registerLazySingleton<CropRepository>(
+    () => CropRepositoryImpl(
+      getIt<FirebaseFirestore>(),
+    ),
+  );
 
-    getIt.registerLazySingleton<LivestockLocalDataSource>(
-      () => LivestockLocalDataSourceImpl(Hive.box(AppConstants.livestockBox)),
-    );
+  //--------------------------------------------------
+  // Task Repository
+  //--------------------------------------------------
 
-    getIt.registerLazySingleton<LivestockRepository>(
-      () => LivestockRepositoryImpl(
-        getIt<LivestockRemoteDataSource>(),
-        getIt<LivestockLocalDataSource>(),
-        getIt<SyncService>(),
-      ),
-    );
+  getIt.registerLazySingleton<TaskRepository>(
+    () => TaskRepositoryImpl(
+      getIt<FirebaseFirestore>(),
+    ),
+  );
 
-    getIt.registerLazySingleton<GetLivestockUseCase>(
-      () => GetLivestockUseCase(getIt<LivestockRepository>()),
-    );
+  //--------------------------------------------------
+  // Worker Repository (NEW)
+  //--------------------------------------------------
 
-    getIt.registerLazySingleton<AddLivestockUseCase>(
-      () => AddLivestockUseCase(getIt<LivestockRepository>()),
-    );
+  getIt.registerLazySingleton<WorkerRepository>(
+    () => WorkerRepositoryImpl(
+      getIt<FirebaseFirestore>(),
+    ),
+  );
+//--------------------------------------------------
+// Finance Repository
+//--------------------------------------------------
 
-    // Crops
-    getIt.registerLazySingleton<CropRemoteDataSource>(
-      () => CropRemoteDataSourceImpl(getIt<FirebaseFirestore>()),
-    );
+getIt.registerLazySingleton<FinanceRepository>(
+  () => FinanceRepositoryImpl(
+    getIt<FirebaseFirestore>(),
+  ),
+);
+  //--------------------------------------------------
+  // Use Cases
+  //--------------------------------------------------
 
-    getIt.registerLazySingleton<CropLocalDataSource>(
-      () => CropLocalDataSourceImpl(Hive.box(AppConstants.cropsBox)),
-    );
+  getIt.registerLazySingleton<LoginUseCase>(
+    () => LoginUseCase(getIt<AuthRepository>()),
+  );
 
-    getIt.registerLazySingleton<CropRepository>(
-      () => CropRepositoryImpl(
-        getIt<CropRemoteDataSource>(),
-        getIt<CropLocalDataSource>(),
-        getIt<SyncService>(),
-      ),
-    );
+  getIt.registerLazySingleton<SignupUseCase>(
+    () => SignupUseCase(getIt<AuthRepository>()),
+  );
 
-    getIt.registerLazySingleton<GetCropsUseCase>(
-      () => GetCropsUseCase(getIt<CropRepository>()),
-    );
+  getIt.registerLazySingleton<LogoutUseCase>(
+    () => LogoutUseCase(getIt<AuthRepository>()),
+  );
 
-    // Sync Service
-    getIt.registerLazySingleton<SyncService>(
-      () => SyncService(getIt<FirebaseFirestore>(), Hive.box(AppConstants.syncQueueBox)),
-    );
+  //--------------------------------------------------
+  // Auth Controller
+  //--------------------------------------------------
 
-    AppLogger.info('Service Locator initialized successfully');
-  } catch (e, st) {
-    AppLogger.error('Error initializing Service Locator', e, st);
-    rethrow;
-  }
+  getIt.registerFactory<AuthController>(
+    () => AuthController(
+      getIt<LoginUseCase>(),
+      getIt<SignupUseCase>(),
+      getIt<LogoutUseCase>(),
+    ),
+  );
 }
-
-/// Riverpod providers can be defined here or in individual feature modules
-final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {
-  return getIt<FirebaseAuth>();
-});
-
-final firebaseFirestoreProvider = Provider<FirebaseFirestore>((ref) {
-  return getIt<FirebaseFirestore>();
-});
-
-final firebaseStorageProvider = Provider<FirebaseStorage>((ref) {
-  return getIt<FirebaseStorage>();
-});
-
-final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
-  final login = getIt<LoginUseCase>();
-  final signup = getIt<SignupUseCase>();
-  final logout = getIt<LogoutUseCase>();
-  return AuthController(login, signup, logout);
-});
-
-final livestockControllerProvider = StateNotifierProvider<LivestockController, AsyncValue<List<Livestock>>>((ref) {
-  final getLivestock = getIt<GetLivestockUseCase>();
-  final addLivestock = getIt<AddLivestockUseCase>();
-  return LivestockController(getLivestock, addLivestock);
-});
-
-final cropControllerProvider = StateNotifierProvider<CropController, AsyncValue<List<Crop>>>((ref) {
-  final getCrops = getIt<GetCropsUseCase>();
-  return CropController(getCrops);
-});

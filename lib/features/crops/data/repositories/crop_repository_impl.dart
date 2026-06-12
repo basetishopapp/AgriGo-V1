@@ -1,65 +1,56 @@
-import 'package:uuid/uuid.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/crop.dart';
 import '../../domain/repositories/crop_repository.dart';
-import '../datasources/crop_remote_datasource.dart';
-import '../datasources/crop_local_datasource.dart';
-import '../models/crop_model.dart';
-import '../../../services/sync_service.dart';
-import '../../../models/sync_operation.dart';
 
 class CropRepositoryImpl implements CropRepository {
-  final CropRemoteDataSource _remoteDataSource;
-  final CropLocalDataSource _localDataSource;
-  final SyncService _syncService;
+  final FirebaseFirestore _firestore;
 
-  CropRepositoryImpl(this._remoteDataSource, this._localDataSource, this._syncService);
+  CropRepositoryImpl(this._firestore);
 
   @override
-  Stream<List<Crop>> getCrops() {
-    return _remoteDataSource.getCrops().map((models) {
-      _localDataSource.cacheCrops(models);
-      return models.map((model) => model.toEntity()).toList();
+  Stream<List<Crop>> watchCrops(String userId) {
+    return _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('crops')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => Crop.fromJson(doc.data(), doc.id))
+          .toList();
     });
   }
 
   @override
-  Future<void> addCrop(Crop crop) async {
-    final model = CropModel.fromEntity(crop);
-    await _localDataSource.saveCrop(model);
-
-    await _syncService.addToQueue(SyncOperation(
-      id: const Uuid().v4(),
-      collection: 'crops',
-      action: 'CREATE',
-      data: model.toJson(),
-      timestamp: DateTime.now(),
-    ));
+  Future<void> addCrop(String userId, Crop crop) async {
+    final docRef = _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('crops')
+        .doc();
+    
+    final cropWithId = crop.copyWith(id: docRef.id);
+    await docRef.set(cropWithId.toJson());
   }
 
   @override
-  Future<void> updateCrop(Crop crop) async {
-    final model = CropModel.fromEntity(crop);
-    await _localDataSource.saveCrop(model);
-
-    await _syncService.addToQueue(SyncOperation(
-      id: const Uuid().v4(),
-      collection: 'crops',
-      action: 'UPDATE',
-      data: model.toJson(),
-      timestamp: DateTime.now(),
-    ));
+  Future<void> updateCrop(String userId, Crop crop) async {
+    await _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('crops')
+        .doc(crop.id)
+        .update(crop.toJson());
   }
 
   @override
-  Future<void> deleteCrop(String id) async {
-    await _localDataSource.deleteCrop(id);
-
-    await _syncService.addToQueue(SyncOperation(
-      id: const Uuid().v4(),
-      collection: 'crops',
-      action: 'DELETE',
-      data: {'id': id},
-      timestamp: DateTime.now(),
-    ));
+  Future<void> deleteCrop(String userId, String id) async {
+    await _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('crops')
+        .doc(id)
+        .delete();
   }
 }

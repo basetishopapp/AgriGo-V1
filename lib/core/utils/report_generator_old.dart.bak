@@ -1,0 +1,330 @@
+import 'dart:io';
+import 'package:excel/excel.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
+
+import '../../features/livestock/domain/entities/livestock.dart';
+import '../../features/crops/domain/entities/crop.dart';
+import '../../features/workers/domain/entities/worker.dart';
+import '../../features/finance/domain/entities/transaction.dart';
+
+class ReportGenerator {
+  // Save and Share Helper for Excel
+  static Future<void> _saveAndShareExcel(Excel excel, String filename) async {
+    final bytes = excel.save();
+    if (bytes == null) return;
+    
+    final tempDir = await getTemporaryDirectory();
+    final file = File('${tempDir.path}/$filename');
+    await file.writeAsBytes(bytes);
+    
+    await Share.shareXFiles([XFile(file.path)], text: 'Exported AgriGo Excel Report');
+  }
+
+  // Save and Share Helper for PDF
+  static Future<void> _saveAndSharePdf(pw.Document pdf, String filename) async {
+    final tempDir = await getTemporaryDirectory();
+    final file = File('${tempDir.path}/$filename');
+    await file.writeAsBytes(await pdf.save());
+    
+    await Share.shareXFiles([XFile(file.path)], text: 'Exported AgriGo PDF Report');
+  }
+
+  // ==========================================
+  // LIVESTOCK REPORTS
+  // ==========================================
+  
+  static Future<void> exportLivestockToExcel(List<Livestock> animals) async {
+    var excel = Excel.createExcel();
+    var sheet = excel[excel.defaultSheet ?? 'Sheet1'];
+    sheet.appendRow([
+      'Animal Tag ID', 
+      'Type', 
+      'Breed', 
+      'Gender', 
+      'Birth Date', 
+      'Weight (kg)', 
+      'Health Status', 
+      'Vaccines Count', 
+      'Notes'
+    ]);
+    
+    for (var a in animals) {
+      sheet.appendRow([
+        a.animalId,
+        a.type,
+        a.breed,
+        a.gender,
+        a.birthDate.toLocal().toString().split(' ')[0],
+        a.weight,
+        a.healthStatus,
+        a.vaccinationRecords.length,
+        a.notes,
+      ]);
+    }
+    await _saveAndShareExcel(excel, 'livestock_report.xlsx');
+  }
+
+  static Future<void> exportLivestockToPdf(List<Livestock> animals) async {
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Header(
+                level: 0,
+                child: pw.Text('AgriGo Farm Management - Livestock Report', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('Total Animals Registered: ${animals.length}', style: const pw.TextStyle(fontSize: 12)),
+              pw.SizedBox(height: 15),
+              pw.Table.fromTextArray(
+                headers: ['Tag ID', 'Type', 'Breed', 'Gender', 'Weight', 'Health Status'],
+                data: animals.map((a) => [
+                  a.animalId,
+                  a.type,
+                  a.breed,
+                  a.gender,
+                  '${a.weight} kg',
+                  a.healthStatus,
+                ]).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    await _saveAndSharePdf(pdf, 'livestock_report.pdf');
+  }
+
+  // ==========================================
+  // CROP REPORTS
+  // ==========================================
+  
+  static Future<void> exportCropsToExcel(List<Crop> crops) async {
+    var excel = Excel.createExcel();
+    var sheet = excel[excel.defaultSheet ?? 'Sheet1'];
+    sheet.appendRow([
+      'Crop Type', 
+      'Field Location', 
+      'Planting Date', 
+      'Expected/Actual Harvest Date', 
+      'Quantity (Hectares/Bags)', 
+      'Status', 
+      'Notes'
+    ]);
+    
+    for (var c in crops) {
+      sheet.appendRow([
+        c.cropType,
+        c.fieldLocation,
+        c.plantingDate.toLocal().toString().split(' ')[0],
+        c.harvestDate != null ? c.harvestDate!.toLocal().toString().split(' ')[0] : 'N/A',
+        c.quantity,
+        c.status,
+        c.notes,
+      ]);
+    }
+    await _saveAndShareExcel(excel, 'crops_report.xlsx');
+  }
+
+  static Future<void> exportCropsToPdf(List<Crop> crops) async {
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Header(
+                level: 0,
+                child: pw.Text('AgriGo Farm Management - Crop Report', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('Total Crops Cycles: ${crops.length}', style: const pw.TextStyle(fontSize: 12)),
+              pw.SizedBox(height: 15),
+              pw.Table.fromTextArray(
+                headers: ['Crop Type', 'Field Location', 'Planting Date', 'Harvest Date', 'Quantity', 'Status'],
+                data: crops.map((c) => [
+                  c.cropType,
+                  c.fieldLocation,
+                  c.plantingDate.toLocal().toString().split(' ')[0],
+                  c.harvestDate != null ? c.harvestDate!.toLocal().toString().split(' ')[0] : 'N/A',
+                  c.quantity.toString(),
+                  c.status,
+                ]).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    await _saveAndSharePdf(pdf, 'crops_report.pdf');
+  }
+
+  // ==========================================
+  // WORKER REPORTS
+  // ==========================================
+  
+  static Future<void> exportWorkersToExcel(List<Worker> workers) async {
+    var excel = Excel.createExcel();
+    var sheet = excel[excel.defaultSheet ?? 'Sheet1'];
+    sheet.appendRow([
+      'Full Name', 
+      'Role', 
+      'Phone Number', 
+      'Daily Wage (R)', 
+      'Monthly Wage (R)', 
+      'Status', 
+      'Joined Date'
+    ]);
+    
+    for (var w in workers) {
+      sheet.appendRow([
+        w.fullName,
+        w.role,
+        w.phoneNumber,
+        w.dailyWage,
+        w.monthlyWage,
+        w.isActive ? 'Active' : 'Inactive',
+        w.joinedDate.toLocal().toString().split(' ')[0],
+      ]);
+    }
+    await _saveAndShareExcel(excel, 'workers_report.xlsx');
+  }
+
+  static Future<void> exportWorkersToPdf(List<Worker> workers) async {
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Header(
+                level: 0,
+                child: pw.Text('AgriGo Farm Management - Worker Report', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('Total Workers Registered: ${workers.length}', style: const pw.TextStyle(fontSize: 12)),
+              pw.SizedBox(height: 15),
+              pw.Table.fromTextArray(
+                headers: ['Full Name', 'Role', 'Phone Number', 'Daily Wage', 'Monthly Wage', 'Status'],
+                data: workers.map((w) => [
+                  w.fullName,
+                  w.role,
+                  w.phoneNumber,
+                  'R${w.dailyWage}',
+                  'R${w.monthlyWage}',
+                  w.isActive ? 'Active' : 'Inactive',
+                ]).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    await _saveAndSharePdf(pdf, 'workers_report.pdf');
+  }
+
+  // ==========================================
+  // FINANCIAL REPORTS
+  // ==========================================
+  
+  static Future<void> exportFinanceToExcel(List<Transaction> transactions) async {
+    var excel = Excel.createExcel();
+    var sheet = excel[excel.defaultSheet ?? 'Sheet1'];
+    sheet.appendRow([
+      'Date', 
+      'Type', 
+      'Category', 
+      'Title/Description', 
+      'Amount (R)', 
+      'Notes'
+    ]);
+    
+    for (var tx in transactions) {
+      sheet.appendRow([
+        tx.date.toLocal().toString().split(' ')[0],
+        tx.type,
+        tx.category,
+        tx.title,
+        tx.amount,
+        tx.notes ?? '',
+      ]);
+    }
+    await _saveAndShareExcel(excel, 'financial_report.xlsx');
+  }
+
+  static Future<void> exportFinanceToPdf(List<Transaction> transactions) async {
+    final pdf = pw.Document();
+    
+    double totalIncome = 0;
+    double totalExpense = 0;
+    for (var tx in transactions) {
+      if (tx.type == 'Income') {
+        totalIncome += tx.amount;
+      } else {
+        totalExpense += tx.amount;
+      }
+    }
+    double netProfit = totalIncome - totalExpense;
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Header(
+                level: 0,
+                child: pw.Text('AgriGo Farm Management - Financial Report', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('Total Income: R$totalIncome', style: pw.TextStyle(color: PdfColors.green)),
+                  pw.Text('Total Expenses: R$totalExpense', style: pw.TextStyle(color: PdfColors.red)),
+                  pw.Text('Net Balance: R$netProfit', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                ],
+              ),
+              pw.SizedBox(height: 15),
+              pw.Table.fromTextArray(
+                headers: ['Date', 'Type', 'Category', 'Description', 'Amount'],
+                data: transactions.map((tx) => [
+                  tx.date.toLocal().toString().split(' ')[0],
+                  tx.type,
+                  tx.category,
+                  tx.title,
+                  'R${tx.amount}',
+                ]).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    await _saveAndSharePdf(pdf, 'financial_report.pdf');
+  }
+}

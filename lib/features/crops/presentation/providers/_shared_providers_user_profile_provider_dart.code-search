@@ -1,0 +1,34 @@
+# Query: ../../../shared/providers/user_profile_provider.dart
+# ContextLines: 1
+
+6 results - 6 files
+
+lib\features\crops\presentation\providers\crop_provider.dart:
+  5  import '../../../domain/repositories/crop_repository.dart';
+  6: package:agrigo/shared/providers/user_profile_provider.dart
+  7  final cropsStreamProvider = StreamProvider<List<Crop>>((ref) {
+
+lib\features\livestock\presentation\providers\livestock_provider.dart:
+  5  import '../../domain/repositories/livestock_repository.dart';
+  6: package:agrigo/shared/providers/user_profile_provider.dart
+  7  final livestockStreamProvider = StreamProvider<List<Livestock>>((ref) {
+
+lib\features\settings\presentation\pages\farm_settings_page.dart:
+  8  import '../../../../shared/widgets/app_text_field.dart';
+  9: package:agrigo/shared/providers/user_profile_provider.dart
+  10  
+
+lib\features\settings\presentation\pages\more_menu_page.dart:
+  5  import '../../../../core/theme/app_colors.dart';
+  6: package:agrigo/shared/providers/user_profile_provider.dart
+  7  
+
+lib\features\tasks\presentation\providers\task_provider.dart:
+  5  import '../../domain/repositories/task_repository.dart';
+  6:package:agrigo/shared/providers/user_profile_provider.dart
+  7  
+
+lib\features\workers\presentation\providers\worker_provider.dart:
+  5  import '../../domain/repositories/worker_repository.dart';
+  6: package:agrigo/shared/providers/user_profile_provider.dart
+  7  final workersStreamProvider = StreamProvider<List<Worker>>((ref) {

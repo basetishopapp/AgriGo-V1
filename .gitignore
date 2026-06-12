@@ -1,4 +1,6 @@
-# Byte-compiled / optimized / DLL files
+# Local Flutter SDK
+SDK/
+flutter/# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
@@ -97,3 +99,22 @@ coverage/
 
 # Cache
 .cache/
+SDK/
+.dart_tool/
+build/
+.vscode/
+.idea/
+# Flutter SDK
+SDK/
+
+# Logs
+*.log
+
+# Build outputs
+build/
+
+# Firebase
+firebase-debug.log
+
+# Generated
+pubspec.lock

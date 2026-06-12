@@ -92,4 +92,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'agrigo-9063e.firebasestorage.app',
     measurementId: 'G-9VMQ452989',
   );
+
 }

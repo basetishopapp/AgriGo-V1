@@ -1,8 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import '../../data/models/user_model.dart';
-import '../../../core/constants/app_constants.dart';
-
 class AuthRemoteDataSource {
   final fb.FirebaseAuth _auth;
   final FirebaseFirestore _firestore;

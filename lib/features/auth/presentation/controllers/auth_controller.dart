@@ -11,9 +11,26 @@ class AuthState {
   final UserModel? user;
   final String? message;
 
-  AuthState({required this.status, this.user, this.message});
+  AuthState({
+    required this.status,
+    this.user,
+    this.message,
+  });
 
-  factory AuthState.initial() => AuthState(status: AuthStatus.unknown);
+  factory AuthState.initial() =>
+      AuthState(status: AuthStatus.unknown);
+
+  AuthState copyWith({
+    AuthStatus? status,
+    UserModel? user,
+    String? message,
+  }) {
+    return AuthState(
+      status: status ?? this.status,
+      user: user ?? this.user,
+      message: message ?? this.message,
+    );
+  }
 }
 
 class AuthController extends StateNotifier<AuthState> {
@@ -21,35 +38,43 @@ class AuthController extends StateNotifier<AuthState> {
   final SignupUseCase _signup;
   final LogoutUseCase _logout;
 
-  AuthController(this._login, this._signup, this._logout) : super(AuthState.initial());
+  AuthController(this._login, this._signup, this._logout)
+      : super(AuthState.initial());
 
   Future<void> login(String email, String password) async {
     state = AuthState(status: AuthStatus.loading);
+
     try {
       await _login.call(email, password);
       state = AuthState(status: AuthStatus.authenticated);
     } catch (e) {
-      state = AuthState(status: AuthStatus.error, message: e.toString());
+      state =
+          AuthState(status: AuthStatus.error, message: e.toString());
     }
   }
 
-  Future<void> signup(String fullName, String email, String password) async {
+  Future<void> signup(
+      String fullName, String email, String password) async {
     state = AuthState(status: AuthStatus.loading);
+
     try {
       await _signup.call(fullName, email, password);
       state = AuthState(status: AuthStatus.authenticated);
     } catch (e) {
-      state = AuthState(status: AuthStatus.error, message: e.toString());
+      state =
+          AuthState(status: AuthStatus.error, message: e.toString());
     }
   }
 
   Future<void> logout() async {
     state = AuthState(status: AuthStatus.loading);
+
     try {
       await _logout.call();
       state = AuthState(status: AuthStatus.unauthenticated);
     } catch (e) {
-      state = AuthState(status: AuthStatus.error, message: e.toString());
+      state =
+          AuthState(status: AuthStatus.error, message: e.toString());
     }
   }
 }

@@ -1,9 +1,8 @@
-import '../entities/animal.dart';
+import '../entities/livestock.dart';
 
 abstract class LivestockRepository {
-  Stream<List<Animal>> getAnimals();
-  Future<void> addAnimal(Animal animal);
-  Future<void> updateAnimal(Animal animal);
-  Future<void> deleteAnimal(String id);
-  Future<void> logVaccination(String animalId, String vaccineName);
+  Stream<List<Livestock>> watchLivestock(String userId);
+  Future<void> addLivestock(String userId, Livestock animal);
+  Future<void> updateLivestock(String userId, Livestock animal);
+  Future<void> deleteLivestock(String userId, String id);
 }

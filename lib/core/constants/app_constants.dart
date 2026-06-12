@@ -1,7 +1,8 @@
 class AppConstants {
+  static const String userBox = 'user_box';
+  static const String livestockBox = 'livestock_box';
+  static const String cropsBox = 'crops_box';
+  static const String syncQueueBox = 'sync_queue_box';
+
   static const String usersCollection = 'users';
-  static const String userBox = 'userBox';
-  static const String livestockBox = 'livestockBox';
-  static const String cropsBox = 'cropsBox';
-  static const String syncQueueBox = 'syncQueueBox';
 }
